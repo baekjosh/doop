@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from './tooltip'
 
 /* The floating island of quiet controls over the canvas — the tool rail, the
-   zoom pill. In the phone and tablet layout (below md, the canvas's
-   useIsMobile) its buttons grow to 32px with a 2px inset, so every island is
-   36px, the height of the bar's pills beside it. */
+   zoom pill. In the phone layout (`data-canvas-layout="phone"`) its buttons
+   grow to 32px with a 2px inset, so every island is 36px, the height of the
+   bar's pills beside it; narrow desktop split panes keep the compact 28px size. */
 function Toolbar({
   orientation = 'horizontal',
   className,
@@ -21,7 +21,7 @@ function Toolbar({
       role="toolbar"
       aria-orientation={orientation}
       className={cn(
-        'relative flex items-center gap-0.5 rounded-[12px] bg-surface p-0.5 shadow-float md:p-[5px]',
+        'relative flex items-center gap-0.5 rounded-[12px] bg-surface p-[5px] shadow-float canvas-phone:p-0.5',
         orientation === 'vertical' && 'w-10 flex-col',
         className,
       )}
@@ -42,7 +42,7 @@ const ToolbarButton = React.forwardRef<HTMLButtonElement, React.ComponentProps<'
       type="button"
       data-slot="toolbar-button"
       className={cn(
-        'grid min-h-8 min-w-8 place-items-center rounded-[7px] border-0 bg-transparent px-1 text-[12px] text-ink-soft transition-[color,background-color,scale] duration-150 ease-out-quint hover:bg-paper-deep hover:text-ink active:scale-95 motion-reduce:transition-none md:size-7 md:min-h-0 md:min-w-0 md:px-0 [&_svg]:size-3.5',
+        'grid size-7 place-items-center rounded-[7px] border-0 bg-transparent px-0 text-[12px] text-ink-soft transition-[color,background-color,scale] duration-150 ease-out-quint hover:bg-paper-deep hover:text-ink active:scale-95 motion-reduce:transition-none canvas-phone:size-auto canvas-phone:min-h-8 canvas-phone:min-w-8 canvas-phone:px-1 [&_svg]:size-3.5',
         className,
       )}
       {...props}

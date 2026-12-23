@@ -39,7 +39,7 @@ import {
 import { MeasureOverlay } from './MeasureOverlay'
 import { SnapGuides } from './SnapGuides'
 import { GuideLines, Rulers } from './Rulers'
-import { useIsMobile } from '../hooks/use-mobile'
+import { useCanvasLayout } from '../hooks/use-mobile'
 import { isMenuTarget, isTypingTarget, MOD_KEY, pressedKey } from '../lib/keys'
 import { cn } from '../lib/utils'
 import { commentCursorStyle } from '../lib/commentCursor'
@@ -298,8 +298,8 @@ export function Stage({
   /* ⌘. — the tool pill and the zoom pill go with the rest of the chrome */
   const uiHidden = useStore((s) => s.uiHidden)
   /* ⇧R — phones have no room for rulers (nor a keyboard to ask for them) */
-  const isMobile = useIsMobile()
-  const showRulers = useStore((s) => s.rulers) && !uiHidden && !isMobile
+  const isPhone = useCanvasLayout() === 'phone'
+  const showRulers = useStore((s) => s.rulers) && !uiHidden && !isPhone
   const tool = useStore((s) => s.tool)
   /* view links get Select and Hand, comment links add the Comment tool */
   const role = useStore(roleOf)
@@ -1132,8 +1132,10 @@ export function Stage({
             working-now line and the access banner stack from its 44px top */}
       <div
         className={cn(
-          'absolute bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 z-[35] -translate-x-1/2',
-          'md:pointer-events-none md:top-[var(--chrome-top,0px)] md:bottom-0 md:left-[var(--rail-left,14px)] md:w-10 md:translate-x-0',
+          'absolute z-[35]',
+          isPhone
+            ? 'bottom-[calc(8px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2'
+            : 'pointer-events-none top-[var(--chrome-top,0px)] bottom-0 left-[var(--rail-left,14px)] w-10',
           (uiHidden || hideTools) && 'hidden',
         )}
       >
@@ -1141,8 +1143,10 @@ export function Stage({
           <div
             data-drawing-hint
             className={cn(
-              'pointer-events-auto absolute bottom-full left-1/2 mb-2 flex w-max max-w-[min(340px,90vw)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-pill bg-surface px-3 py-2 text-center text-label text-ink-soft shadow-pop md:top-0 md:bottom-auto md:left-full md:mb-0 md:ml-2.5 md:translate-x-0 md:justify-start md:text-left',
-              !docked && 'md:mt-2.5',
+              'pointer-events-auto absolute flex w-max max-w-[min(340px,90vw)] flex-wrap items-center gap-2 rounded-pill bg-surface px-3 py-2 text-label text-ink-soft shadow-pop',
+              isPhone
+                ? 'bottom-full left-1/2 mb-2 -translate-x-1/2 justify-center text-center'
+                : cn('top-0 left-full ml-2.5 justify-start text-left', !docked && 'mt-2.5'),
             )}
           >
             <span>
@@ -1176,8 +1180,8 @@ export function Stage({
             The padding gives the floating islands room to cast their shadows. */}
         <div
           className={cn(
-            'md:h-full md:overflow-y-auto md:[scrollbar-width:none]',
-            !docked && 'md:-mx-10 md:scroll-py-4 md:px-10 md:py-2.5',
+            !isPhone && 'h-full overflow-y-auto [scrollbar-width:none]',
+            !isPhone && !docked && '-mx-10 scroll-py-4 px-10 py-2.5',
           )}
         >
           <div
@@ -1188,11 +1192,12 @@ export function Stage({
             <Toolbar
               aria-label={t('stage.canvasTools')}
               inert={pageLoading}
-              aria-orientation={isMobile ? 'horizontal' : 'vertical'}
+              aria-orientation={isPhone ? 'horizontal' : 'vertical'}
               className={cn(
-                'shrink-0 md:w-10 md:flex-col',
+                'shrink-0',
+                !isPhone && 'w-10 flex-col',
                 pageLoading && 'opacity-40',
-                docked && 'md:grow md:rounded-none md:border-r md:border-line-soft md:shadow-none',
+                !isPhone && docked && 'grow rounded-none border-r border-line-soft shadow-none',
               )}
             >
               {/* one fill slides between tools; the buttons themselves stay
@@ -1216,8 +1221,8 @@ export function Stage({
                   </ToolbarButton>
                 </Tooltip>
               ))}
-              <ToolbarDivider className="md:mx-0 md:my-1 md:h-px md:w-[18px]" />
-              <ModeSwitch canComment={toolAllowed('comment', role)} />
+              <ToolbarDivider className={cn(!isPhone && 'mx-0 my-1 h-px w-[18px]')} />
+              <ModeSwitch canComment={toolAllowed('comment', role)} isPhone={isPhone} />
             </Toolbar>
           </div>
         </div>
@@ -1264,7 +1269,7 @@ const MODES: { id: Mode; label: PlainMessageKey; icon: React.ReactNode }[] = [
  *  group it is one tab stop, and the arrow keys move and pick. The phone
  *  strip has no room for all three at touch size, so it keeps Comment only
  *  (any tool leaves it; Prototype mode moves to the canvas actions sheet). */
-function ModeSwitch({ canComment }: { canComment: boolean }) {
+function ModeSwitch({ canComment, isPhone }: { canComment: boolean; isPhone: boolean }) {
   const t = useT()
   const mode = useStore((s): Mode => (s.tool === 'comment' ? 'comment' : s.prototypeMode ? 'prototype' : 'edit'))
   const pick = (next: Mode) => {
@@ -1290,7 +1295,7 @@ function ModeSwitch({ canComment }: { canComment: boolean }) {
     <div
       role="radiogroup"
       aria-label={t('stage.canvasMode')}
-      className="flex items-center gap-0.5 md:flex-col"
+      className={cn('flex items-center gap-0.5', !isPhone && 'flex-col')}
       onKeyDown={onKeyDown}
     >
       {modes.map((m) => (
@@ -1302,7 +1307,7 @@ function ModeSwitch({ canComment }: { canComment: boolean }) {
             tabIndex={mode === m.id ? 0 : -1}
             className={cn(
               'aria-checked:bg-surface aria-checked:text-ink aria-checked:shadow-ring',
-              m.id !== 'comment' && 'max-sm:hidden',
+              m.id !== 'comment' && isPhone && 'max-sm:hidden',
             )}
             onClick={() => pick(m.id)}
           >
