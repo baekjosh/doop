@@ -199,11 +199,14 @@ function isInspectorSlotOpen(
 }
 
 function closeInspectorSlot() {
-  const s = useStore.getState()
-  if (s.tool === 'frame') s.setTool('select')
-  if (s.inspectorOpen) s.setInspectorOpen(false)
-  if (s.elementPanelOpen) s.setElementPanelOpen(false)
-  if (s.pagePanelOpen) s.setPagePanelOpen(false)
+  useStore.setState((s) => {
+    const patch: Partial<ReturnType<typeof useStore.getState>> = {}
+    if (s.tool === 'frame') patch.tool = 'select'
+    if (s.inspectorOpen) patch.inspectorOpen = false
+    if (s.elementPanelOpen) patch.elementPanelOpen = false
+    if (s.pagePanelOpen) patch.pagePanelOpen = false
+    return patch
+  })
 }
 
 const STARTER_HTML = `<!doctype html>
@@ -327,24 +330,30 @@ export function CanvasPage({
       inspector: isInspectorSlotOpen(s, { guest, canvasId }),
     })
     let prev = readPanels()
+    let applying = false
     const applyCap = (before: CanvasPanelState, current: CanvasPanelState) => {
-      const resolved = enforceSingleCanvasPanel(before, current)
-      prev = resolved
-      if (!resolved.layers && current.layers) useStore.setState({ layersOpen: false })
-      if (!resolved.inspector && current.inspector) closeInspectorSlot()
-      if (!resolved.agents && current.agents) {
-        showActivityRef.current = false
-        setShowActivity(false)
+      if (applying) return
+      applying = true
+      try {
+        const resolved = enforceSingleCanvasPanel(before, current)
+        prev = resolved
+        if (!resolved.layers && current.layers) useStore.setState({ layersOpen: false })
+        if (!resolved.inspector && current.inspector) closeInspectorSlot()
+        if (!resolved.agents && current.agents) {
+          showActivityRef.current = false
+          setShowActivity(false)
+        }
+      } finally {
+        prev = readPanels()
+        applying = false
       }
     }
     if (isNarrowRef.current) {
       const current = readPanels()
-      const resolved = enforceSingleCanvasPanel(current, current)
-      prev = resolved
-      if (!resolved.layers && current.layers) useStore.setState({ layersOpen: false })
-      if (!resolved.inspector && current.inspector) closeInspectorSlot()
+      applyCap(current, current)
     }
     const unsubStore = useStore.subscribe((s) => {
+      if (applying) return
       const next = readPanels(s)
       if (!isNarrowRef.current) {
         prev = next
