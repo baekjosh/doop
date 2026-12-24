@@ -9,6 +9,8 @@ function mediaFor(width: number, coarse: boolean) {
     if (min) return { matches: width >= Number(min[1]) }
     const max = query.match(/^\(max-width:\s*(\d+(?:\.\d+)?)px\)$/)
     if (max) return { matches: width <= Number(max[1]) }
+    const ltRem = query.match(/^\(width\s*<\s*(\d+(?:\.\d+)?)rem\)$/)
+    if (ltRem) return { matches: width < Number(ltRem[1]) * 16 }
     return { matches: false }
   }
 }

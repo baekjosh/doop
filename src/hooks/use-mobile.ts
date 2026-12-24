@@ -1,18 +1,17 @@
 import { useSyncExternalStore } from 'react'
 
-/* Mirrors --breakpoint-md (56.25rem = 900px at default root size) in styles.css.
-   Negating min-width keeps exact 900px on the desktop side of md:, matching Tailwind's
-   `md:` (`width >= 56.25rem`) and `max-md:` (`width < 56.25rem`) without a 900px gap. */
-const DESKTOP_BREAKPOINT_QUERY = '(min-width: 56.25rem)'
+/* `max-md:` in JS, written as Tailwind writes it from --breakpoint-md in
+   styles.css: below this the dashboard hides its sidebar and touch canvases
+   swap rails for sheets. Change both together, and keep the rem and the `<`. */
+export const MOBILE_QUERY = '(width < 56.3125rem)'
 
 /* Canvas layout tiers:
-   - phone:  viewport < 640px, OR touch/coarse pointer at <= 900px
+   - phone:  viewport < 640px, OR touch/coarse pointer below --breakpoint-md (<= 900px)
    - narrow: 640px..=900px with fine pointer (desktop split pane)
-   - wide:   viewport > 900px */
+   - wide:   viewport >= --breakpoint-md (> 900px) */
 const CANVAS_DESKTOP_MIN_PX = 640
 const CANVAS_WIDE_MIN_EXCLUSIVE_PX = 900
 const CANVAS_DESKTOP_MIN_QUERY = `(min-width: ${CANVAS_DESKTOP_MIN_PX}px)`
-const CANVAS_NARROW_MAX_QUERY = `(max-width: ${CANVAS_WIDE_MIN_EXCLUSIVE_PX}px)`
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
 
 export type CanvasLayout = 'phone' | 'narrow' | 'wide'
@@ -29,7 +28,7 @@ export function classifyCanvasLayout({ width, coarse }: { width: number; coarse:
 /** Read the current canvas layout tier from media queries (defaults to `wide` outside a browser). */
 export function readCanvasLayout(matchMedia: MediaMatcher = (query) => window.matchMedia(query)): CanvasLayout {
   try {
-    if (!matchMedia(CANVAS_NARROW_MAX_QUERY).matches) return 'wide'
+    if (!matchMedia(MOBILE_QUERY).matches) return 'wide'
     const atLeastDesktopMin = matchMedia(CANVAS_DESKTOP_MIN_QUERY).matches
     const coarse = matchMedia(COARSE_POINTER_QUERY).matches
     if (!atLeastDesktopMin || coarse) return 'phone'
@@ -44,7 +43,7 @@ export function subscribeCanvasLayout(onChange: (layout: CanvasLayout) => void):
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
   const queries = [
     window.matchMedia(CANVAS_DESKTOP_MIN_QUERY),
-    window.matchMedia(CANVAS_NARROW_MAX_QUERY),
+    window.matchMedia(MOBILE_QUERY),
     window.matchMedia(COARSE_POINTER_QUERY),
   ]
   let current = readCanvasLayout()
@@ -67,7 +66,7 @@ export function useCanvasLayout(): CanvasLayout {
 
 function readIsMobile(): boolean {
   try {
-    return !window.matchMedia(DESKTOP_BREAKPOINT_QUERY).matches
+    return window.matchMedia(MOBILE_QUERY).matches
   } catch {
     return false
   }
@@ -75,7 +74,7 @@ function readIsMobile(): boolean {
 
 function subscribeIsMobile(onChange: () => void): () => void {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {}
-  const query = window.matchMedia(DESKTOP_BREAKPOINT_QUERY)
+  const query = window.matchMedia(MOBILE_QUERY)
   query.addEventListener('change', onChange)
   return () => query.removeEventListener('change', onChange)
 }

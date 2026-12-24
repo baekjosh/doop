@@ -25,6 +25,8 @@ function installMatchMedia(initial: MediaState) {
     if (maxPx) return state.width <= Number(maxPx[1])
     const minRem = query.match(/^\(min-width:\s*(\d+(?:\.\d+)?)rem\)$/)
     if (minRem) return state.width >= Number(minRem[1]) * 16
+    const ltRem = query.match(/^\(width\s*<\s*(\d+(?:\.\d+)?)rem\)$/)
+    if (ltRem) return state.width < Number(ltRem[1]) * 16
     return false
   }
 
@@ -102,14 +104,19 @@ describe('useCanvasLayout and useIsMobile', () => {
     expect(probe().dataset.layout).toBe('wide')
     expect(probe().dataset.mobile).toBe('false')
 
-    // Exact 900px fine pointer: desktop md: (>= 56.25rem = 900px) -> not mobile, canvas is narrow
+    // Exact 900px fine pointer: below --breakpoint-md (56.3125rem = 901px), canvas stays narrow desktop
     await act(async () => media.update({ width: 900, coarse: false }))
     expect(probe().dataset.layout).toBe('narrow')
-    expect(probe().dataset.mobile).toBe('false')
+    expect(probe().dataset.mobile).toBe('true')
 
     // Exact 900px coarse pointer: tablet touch UX -> canvas is phone
     await act(async () => media.update({ width: 900, coarse: true }))
     expect(probe().dataset.layout).toBe('phone')
+    expect(probe().dataset.mobile).toBe('true')
+
+    // 901px fine pointer: >= --breakpoint-md -> wide desktop
+    await act(async () => media.update({ width: 901, coarse: false }))
+    expect(probe().dataset.layout).toBe('wide')
     expect(probe().dataset.mobile).toBe('false')
 
     // 899px fine pointer: below md: -> global mobile is true, canvas stays narrow desktop
