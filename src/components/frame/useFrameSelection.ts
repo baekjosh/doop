@@ -6,6 +6,7 @@ import { askFrameWindow } from '../../lib/frameBridge'
 import { t as translate } from '../../lib/i18n'
 import { isLayerLocked, standaloneSelector } from '../../lib/layerEdits'
 import { pickedSelectors, useStore } from '../../lib/store'
+import { readCanvasLayout } from '../../hooks/use-mobile'
 import { frameCommentHit, locate, pickedHere, type ProbeHit } from './frameProbe'
 
 /* what a surface click's probe is for; see `probeIntent` */
@@ -183,9 +184,14 @@ export function useFrameSelection({
       const over = probedOver.current
       if (cur?.frameId !== over?.frameId || cur?.selector !== over?.selector) return
       const el = { frameId: frame.id, selector: probeSel }
-      /* the Comment tool outlines the element without sliding its properties panel in */
-      if (useStore.getState().tool === 'comment') useStore.getState().setSelectedElement(el)
-      else useStore.getState().pickElement(el)
+      const s = useStore.getState()
+      /* the Comment tool outlines the element without sliding its properties panel in;
+         so does Find in narrow desktop, where auto-opening the Element panel would close Find */
+      if (s.tool === 'comment' || (readCanvasLayout() === 'narrow' && s.layersOpen && !!s.find)) {
+        s.setSelectedElement(el)
+      } else {
+        s.pickElement(el)
+      }
     } else if (previous && cur?.frameId === frame.id && cur.selector === previous) {
       /* Only clear a probe we actually removed. A link or Layers pick can
          select an element before this frame has mounted its runtime. */
@@ -270,8 +276,14 @@ export function useFrameSelection({
         setProbe(hit)
         /* an element link names the element by id; from here on the
            selection speaks the positional path the Layers panel knows */
-        if (hit.selector !== now.selector)
-          useStore.getState().pickElement({ frameId: frame.id, selector: hit.selector })
+        if (hit.selector !== now.selector) {
+          const s = useStore.getState()
+          if (readCanvasLayout() === 'narrow' && s.layersOpen && !!s.find) {
+            s.setSelectedElement({ frameId: frame.id, selector: hit.selector })
+          } else {
+            s.pickElement({ frameId: frame.id, selector: hit.selector })
+          }
+        }
       } else {
         /* The live document is authoritative for linked elements and
            Layers picks, including nodes created or removed by scripts. */

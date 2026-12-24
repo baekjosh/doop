@@ -301,7 +301,7 @@ export function CanvasPage({
 
   function openAgentsPanel() {
     if (isNarrowRef.current) {
-      if (useStore.getState().layersOpen) useStore.setState({ layersOpen: false })
+      if (useStore.getState().layersOpen) useStore.setState({ layersOpen: false, find: null })
       closeInspectorSlot()
     }
     showActivityRef.current = true
@@ -336,7 +336,7 @@ export function CanvasPage({
       try {
         const resolved = enforceSingleCanvasPanel(before, current)
         prev = resolved
-        if (!resolved.layers && current.layers) useStore.setState({ layersOpen: false })
+        if (!resolved.layers && current.layers) useStore.setState({ layersOpen: false, find: null })
         if (!resolved.inspector && current.inspector) closeInspectorSlot()
         if (!resolved.agents && current.agents) {
           showActivityRef.current = false

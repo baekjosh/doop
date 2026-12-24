@@ -18,6 +18,7 @@ import {
 } from '../lib/find'
 import { saveFrameHtml } from '../lib/layerEdits'
 import { useCanvasFramesIgnoringBoxes, usePageFramesIgnoringBoxes, usePageLoading } from '../lib/pages'
+import { readCanvasLayout } from '../hooks/use-mobile'
 import { canEditOpenCanvas, useStore } from '../lib/store'
 import { useT, type PlainMessageKey } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -70,8 +71,14 @@ function reveal(row: FindRow) {
   if (row.kind === 'page') return s.setActivePage(row.page.id)
   s.select(row.frame.id)
   const selector = row.kind === 'layer' ? row.node.selector : row.kind === 'text' ? row.match.selector : null
-  /* the frame alone: `select` keeps an element picked in a frame already selected */
-  s.pickElement(selector ? { frameId: row.frame.id, selector } : null, true)
+  const el = selector ? { frameId: row.frame.id, selector } : null
+  /* the frame alone: `select` keeps an element picked in a frame already selected.
+     In narrow desktop (1-panel cap), select the match without auto-opening the Element panel over Find. */
+  if (readCanvasLayout() === 'narrow') {
+    useStore.setState({ selectedElement: el, selectedElements: el ? [el.selector] : [] })
+  } else {
+    s.pickElement(el, true)
+  }
   s.requestFlyTo(row.frame.id)
 }
 
